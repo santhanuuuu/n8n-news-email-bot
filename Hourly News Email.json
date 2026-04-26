@@ -1,0 +1,229 @@
+{
+  "name": "Hourly News Email",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "88c5da58-3f9c-4a59-816e-6c8ef9924bdb",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://gnews.io/api/v4/top-headlines",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "lang",
+              "value": "en"
+            },
+            {
+              "name": "country",
+              "value": "in"
+            },
+            {
+              "name": "max",
+              "value": "10"
+            },
+            {
+              "name": "apikey",
+              "value": "febc638d03cd42ac6b4bfbb2434de78f"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "ed788b4c-49b8-4933-97ab-25db70fedc57",
+      "name": "Fetch Top Headlines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        464,
+        304
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.articles }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "id": "b83be45e-2a16-40ee-b0d5-89d26f61937e"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "aca1ee4f-2795-448d-9add-829b79a6658f",
+      "name": "Check Articles Exist",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        688,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const articles = $input.first().json.articles || [];\n\nif (articles.length === 0) {\n  return [{ json: { emailBody: \"No news available right now.\" } }];\n}\n\nlet emailBody = `📰 Top 10 News Updates:\\n\\n`;\n\narticles.forEach((article, index) => {\n  emailBody += `${index + 1}. ${article.title}\\n`;\n  emailBody += `   Source: ${article.source?.name || \"Unknown\"}\\n`;\n  emailBody += `   Link: ${article.url}\\n\\n`;\n});\n\nreturn [{ json: { emailBody } }];"
+      },
+      "id": "15381b03-b856-4086-b061-55418f805cb8",
+      "name": "Format Email Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": " santhanu972006@gmail.com,  arunpg369@gmail.com",
+        "subject": "Hourly News Update 📰",
+        "emailType": "text",
+        "message": "={{ $json.emailBody }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "795af88d-c338-4516-9429-95e499f26e72",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        304
+      ],
+      "webhookId": "3c939eab-5eeb-4cd3-94c6-16a35eec33eb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GufS72ZEelPRTWSA",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { emailBody: \"No news available right now.\" } }];"
+      },
+      "id": "866838bc-3c30-447b-8a9b-c69aed4911d8",
+      "name": "Fallback Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Fetch Top Headlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Top Headlines": {
+      "main": [
+        [
+          {
+            "node": "Check Articles Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Articles Exist": {
+      "main": [
+        [
+          {
+            "node": "Format Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email Content": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Message": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5f1b3b6b-e802-4d29-b48d-a3a48e67ecd8",
+  "meta": {
+    "instanceId": "f9127248afdb29246caa267ff2fbe32939affdfbc37a0eb783ee10822eef6138"
+  },
+  "id": "i477q6LXUXlVWOt8",
+  "tags": []
+}
